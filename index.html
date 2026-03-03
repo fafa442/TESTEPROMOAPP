@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PROMOCITY - Ivaí-PR</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay hidden">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- TELA DE LOGIN -->
+    <section id="login-screen" class="screen auth-screen">
+        <div class="auth-container">
+            <div class="logo">
+                <i class="fas fa-tag"></i>
+                <h1>PROMOCITY</h1>
+                <p>Ivaí-PR</p>
+            </div>
+            
+            <form id="login-form" class="auth-form">
+                <div class="input-group">
+                    <i class="fas fa-envelope"></i>
+                    <input type="email" id="login-email" placeholder="Email" required>
+                </div>
+                <div class="input-group">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="login-password" placeholder="Senha" required>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-sign-in-alt"></i> Entrar
+                </button>
+            </form>
+
+            <div class="auth-links">
+                <a href="#" id="show-register">Criar conta</a>
+                <a href="#" id="show-recover">Esqueci a senha</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- TELA DE CADASTRO -->
+    <section id="register-screen" class="screen auth-screen hidden">
+        <div class="auth-container">
+            <div class="logo">
+                <i class="fas fa-tag"></i>
+                <h1>Criar Conta</h1>
+            </div>
+
+            <form id="register-form" class="auth-form">
+                <div class="user-type-selector">
+                    <label class="type-option active" data-type="consumer">
+                        <i class="fas fa-user"></i>
+                        <span>Consumidor</span>
+                        <input type="radio" name="user-type" value="consumer" checked>
+                    </label>
+                    <label class="type-option" data-type="merchant">
+                        <i class="fas fa-store"></i>
+                        <span>Comerciante</span>
+                        <input type="radio" name="user-type" value="merchant">
+                    </label>
+                </div>
+
+                <div class="input-group">
+                    <i class="fas fa-user"></i>
+                    <input type="text" id="register-name" placeholder="Nome completo" required>
+                </div>
+                <div class="input-group">
+                    <i class="fas fa-envelope"></i>
+                    <input type="email" id="register-email" placeholder="Email" required>
+                </div>
+                <div class="input-group">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="register-password" placeholder="Senha (mín. 6 caracteres)" required minlength="6">
+                </div>
+                <div class="input-group">
+                    <i class="fas fa-phone"></i>
+                    <input type="tel" id="register-phone" placeholder="WhatsApp" required>
+                </div>
+
+                <!-- Campos extras para comerciante -->
+                <div id="merchant-fields" class="merchant-fields hidden">
+                    <div class="input-group">
+                        <i class="fas fa-store"></i>
+                        <input type="text" id="business-name" placeholder="Nome do comércio">
+                    </div>
+                    <div class="input-group">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <input type="text" id="business-address" placeholder="Endereço">
+                    </div>
+                    <div class="input-group">
+                        <i class="fas fa-tag"></i>
+                        <select id="business-category">
+                            <option value="">Categoria</option>
+                            <option value="food">Alimentação</option>
+                            <option value="clothing">Vestuário</option>
+                            <option value="services">Serviços</option>
+                            <option value="health">Saúde</option>
+                            <option value="tech">Tecnologia</option>
+                            <option value="other">Outros</option>
+                        </select>
+                    </div>
+                    <!-- Link da loja virtual -->
+                    <div class="input-group">
+                        <i class="fas fa-link"></i>
+                        <input type="url" id="business-store-link" placeholder="Link da loja virtual (opcional)">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-user-plus"></i> Cadastrar
+                </button>
+            </form>
+
+            <div class="auth-links">
+                <a href="#" id="show-login">Já tenho conta</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- TELA PRINCIPAL (FEED) -->
+    <section id="main-screen" class="screen main-screen hidden">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-small">
+                    <i class="fas fa-tag"></i>
+                    <span>PROMOCITY</span>
+                </div>
+                <div class="header-actions">
+                    <button id="btn-notifications" class="icon-btn">
+                        <i class="fas fa-bell"></i>
+                    </button>
+                    <button id="btn-messages" class="icon-btn">
+                        <i class="fas fa-comment"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Stories -->
+        <div class="stories-container">
+            <div class="stories-scroll" id="stories-list">
+                <!-- Stories injetados via JS -->
+            </div>
+        </div>
+
+        <!-- Feed -->
+        <div class="feed-container" id="feed-list">
+            <!-- Promoções injetadas via JS -->
+        </div>
+
+        <!-- Espaço para bottom nav -->
+        <div class="bottom-spacer"></div>
+    </section>
+
+    <!-- TELA DE PERFIL -->
+    <section id="profile-screen" class="screen main-screen hidden">
+        <header class="app-header">
+            <div class="header-content">
+                <button class="back-btn" data-target="main-screen">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <span class="header-title">Perfil</span>
+                <button id="btn-edit-profile" class="icon-btn">
+                    <i class="fas fa-edit"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="profile-container" id="profile-content">
+            <!-- Conteúdo do perfil injetado via JS -->
+        </div>
+
+        <div class="bottom-spacer"></div>
+    </section>
+
+    <!-- TELA DE FAVORITOS -->
+    <section id="favorites-screen" class="screen main-screen hidden">
+        <header class="app-header">
+            <div class="header-content">
+                <button class="back-btn" data-target="main-screen">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <span class="header-title">Meus Favoritos</span>
+            </div>
+        </header>
+
+        <div class="feed-container" id="favorites-list">
+            <!-- Favoritos injetados via JS -->
+        </div>
+
+        <div class="bottom-spacer"></div>
+    </section>
+
+    <!-- TELA DE PUBLICAR PROMOÇÃO (COMERCIANTE) -->
+    <section id="publish-screen" class="screen main-screen hidden">
+        <header class="app-header">
+            <div class="header-content">
+                <button class="back-btn" data-target="main-screen">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <span class="header-title">Nova Promoção</span>
+            </div>
+        </header>
+
+        <div class="publish-container">
+            <form id="publish-form">
+                <div class="image-upload" id="image-upload-area">
+                    <input type="file" id="promo-image" accept="image/*" hidden>
+                    <div class="upload-placeholder">
+                        <i class="fas fa-camera"></i>
+                        <span>Adicionar foto da promoção</span>
+                    </div>
+                    <img id="image-preview" class="hidden">
+                </div>
+
+                <div class="form-group">
+                    <label>Título da promoção</label>
+                    <input type="text" id="promo-title" placeholder="Ex: 50% OFF em todos os produtos" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Descrição</label>
+                    <textarea id="promo-description" rows="3" placeholder="Detalhes da promoção..." required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Categoria</label>
+                    <select id="promo-category" required>
+                        <option value="">Selecione a categoria</option>
+                        <option value="food">Alimentação</option>
+                        <option value="clothing">Vestuário</option>
+                        <option value="services">Serviços</option>
+                        <option value="health">Saúde</option>
+                        <option value="tech">Tecnologia</option>
+                        <option value="other">Outros</option>
+                    </select>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Preço Original (opcional)</label>
+                        <input type="number" id="promo-old-price" placeholder="R$ 0,00" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label>Preço Promocional</label>
+                        <input type="number" id="promo-new-price" placeholder="R$ 0,00" step="0.01" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="promo-hot">
+                        <span class="checkmark"></span>
+                        Destacar como HOT 🔥
+                    </label>
+                </div>
+
+                <div class="form-group">
+                    <label>Validade</label>
+                    <input type="datetime-local" id="promo-expires" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i class="fas fa-paper-plane"></i> Publicar Promoção
+                </button>
+            </form>
+        </div>
+
+        <div class="bottom-spacer"></div>
+    </section>
+
+    <!-- TELA DE PUBLICAR STORIES -->
+    <section id="story-publish-screen" class="screen main-screen hidden">
+        <header class="app-header">
+            <div class="header-content">
+                <button class="back-btn" data-target="main-screen">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <span class="header-title">Novo Story</span>
+                <button id="btn-publish-story" class="icon-btn">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="publish-container">
+            <form id="story-publish-form">
+                <!-- Upload de imagem -->
+                <div class="image-upload" id="story-image-upload-area">
+                    <input type="file" id="story-image" accept="image/*" hidden>
+                    <div class="upload-placeholder">
+                        <i class="fas fa-camera"></i>
+                        <span>Adicionar foto do story</span>
+                    </div>
+                    <img id="story-image-preview" class="hidden">
+                </div>
+
+                <!-- Número de WhatsApp (opcional) -->
+                <div class="form-group">
+                    <label>WhatsApp (opcional)</label>
+                    <input type="tel" id="story-whatsapp" placeholder="Número para contato (ex: 42999067042)">
+                    <small class="field-note">Se não preenchido, usará o número do seu perfil</small>
+                </div>
+
+                <!-- Legenda (opcional) -->
+                <div class="form-group">
+                    <label>Legenda (opcional)</label>
+                    <textarea id="story-caption" rows="2" placeholder="Digite uma mensagem para este story..."></textarea>
+                </div>
+
+                <!-- Validade (padrão 24h) -->
+                <div class="form-group">
+                    <label>Validade</label>
+                    <input type="datetime-local" id="story-expires" required>
+                </div>
+
+                <!-- Botão de publicar -->
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i class="fas fa-paper-plane"></i> Publicar Story
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- TELA DE STORIES (VISUALIZAÇÃO) -->
+    <section id="story-viewer" class="screen story-viewer hidden">
+        <div class="story-progress">
+            <div class="progress-bar" id="story-progress"></div>
+        </div>
+        <button class="story-close" id="close-story">
+            <i class="fas fa-times"></i>
+        </button>
+        <div class="story-content" id="story-content">
+            <!-- Story injetado via JS -->
+        </div>
+    </section>
+
+    <!-- TELA DE BUSCA -->
+    <section id="search-screen" class="screen main-screen hidden">
+        <header class="app-header">
+            <div class="header-content search-header">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="search-input" placeholder="Buscar promoções...">
+                </div>
+                <button class="back-btn" data-target="main-screen">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="categories-grid" id="categories-list">
+            <div class="category-card" data-category="food">
+                <i class="fas fa-utensils"></i>
+                <span>Alimentação</span>
+            </div>
+            <div class="category-card" data-category="clothing">
+                <i class="fas fa-tshirt"></i>
+                <span>Vestuário</span>
+            </div>
+            <div class="category-card" data-category="services">
+                <i class="fas fa-tools"></i>
+                <span>Serviços</span>
+            </div>
+            <div class="category-card" data-category="health">
+                <i class="fas fa-heartbeat"></i>
+                <span>Saúde</span>
+            </div>
+            <div class="category-card" data-category="tech">
+                <i class="fas fa-laptop"></i>
+                <span>Tecnologia</span>
+            </div>
+            <div class="category-card" data-category="other">
+                <i class="fas fa-ellipsis-h"></i>
+                <span>Outros</span>
+            </div>
+        </div>
+
+        <div class="feed-container" id="search-results">
+            <!-- Resultados injetados via JS -->
+        </div>
+
+        <div class="bottom-spacer"></div>
+    </section>
+
+    <!-- TELA DO MAPA (NOVA) -->
+    <section id="map-screen" class="screen main-screen hidden">
+        <header class="app-header">
+            <div class="header-content">
+                <button class="back-btn" data-target="main-screen">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <span class="header-title">Promoções perto de você</span>
+                <button id="btn-refresh-map" class="icon-btn">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="map-container">
+            <div id="promo-map" style="height: 100%; width: 100%;"></div>
+        </div>
+
+        <div class="map-promo-list" id="map-promo-list">
+            <!-- Lista de promoções será injetada via JS -->
+        </div>
+
+        <div class="bottom-spacer"></div>
+    </section>
+
+    <!-- TELA DE EDIÇÃO DE PERFIL -->
+    <section id="edit-profile-screen" class="screen main-screen hidden">
+        <header class="app-header">
+            <div class="header-content">
+                <button class="back-btn" data-target="profile-screen">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <span class="header-title">Editar Perfil</span>
+                <button id="btn-save-profile" class="icon-btn">
+                    <i class="fas fa-check"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="edit-profile-container">
+            <form id="edit-profile-form">
+                <!-- Avatar editável -->
+                <div class="avatar-edit" id="edit-avatar-area">
+                    <img id="edit-avatar-preview" src="" alt="Avatar" class="profile-avatar">
+                    <div class="avatar-overlay">
+                        <i class="fas fa-camera"></i>
+                        <span>Alterar foto</span>
+                    </div>
+                    <input type="file" id="edit-avatar-input" accept="image/*" hidden>
+                </div>
+
+                <div class="form-group">
+                    <label>Nome</label>
+                    <input type="text" id="edit-name" placeholder="Seu nome" required>
+                </div>
+
+                <div class="form-group">
+                    <label>E-mail</label>
+                    <input type="email" id="edit-email" readonly disabled class="readonly-field">
+                </div>
+
+                <div class="form-group">
+                    <label>WhatsApp</label>
+                    <input type="tel" id="edit-phone" placeholder="(XX) XXXXX-XXXX" required>
+                </div>
+
+                <!-- NOVO: Link da loja virtual na edição -->
+                <div id="edit-merchant-fields" class="hidden">
+                    <div class="form-group">
+                        <label>Nome do comércio</label>
+                        <input type="text" id="edit-business-name" placeholder="Nome do seu negócio">
+                    </div>
+                    <div class="form-group">
+                        <label>Endereço</label>
+                        <input type="text" id="edit-business-address" placeholder="Endereço completo">
+                    </div>
+                    <div class="form-group">
+                        <label>Categoria</label>
+                        <select id="edit-business-category">
+                            <option value="">Selecione</option>
+                            <option value="food">Alimentação</option>
+                            <option value="clothing">Vestuário</option>
+                            <option value="services">Serviços</option>
+                            <option value="health">Saúde</option>
+                            <option value="tech">Tecnologia</option>
+                            <option value="other">Outros</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Link da loja virtual</label>
+                        <input type="url" id="edit-business-store-link" placeholder="https://meusite.com">
+                    </div>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- BOTTOM NAVIGATION - SEM O BOTÃO DO MAPA -->
+    <nav class="bottom-nav hidden" id="bottom-nav">
+        <button class="nav-item active" data-screen="main-screen">
+            <i class="fas fa-home"></i>
+            <span>Início</span>
+        </button>
+        <button class="nav-item" data-screen="search-screen">
+            <i class="fas fa-search"></i>
+            <span>Buscar</span>
+        </button>
+        <!-- Botão central -->
+        <button class="nav-item nav-item-center" id="btn-add-menu">
+            <div class="add-btn">
+                <i class="fas fa-plus"></i>
+            </div>
+        </button>
+        <button class="nav-item" data-screen="favorites-screen">
+            <i class="fas fa-heart"></i>
+            <span>Favoritos</span>
+        </button>
+        <button class="nav-item" data-screen="profile-screen">
+            <i class="fas fa-user"></i>
+            <span>Perfil</span>
+        </button>
+    </nav>
+
+    <!-- MENU FLUTUANTE PARA ADICIONAR -->
+    <div id="add-menu" class="add-menu hidden">
+        <div class="add-menu-content">
+            <button type="button" class="add-menu-item" id="add-story-btn">
+                <div class="add-menu-icon"><i class="fas fa-clock"></i></div>
+                <div class="add-menu-text">
+                    <strong>Novo Story</strong>
+                    <small>Foto que some em 24h</small>
+                </div>
+            </button>
+            <button type="button" class="add-menu-item" id="add-promo-btn">
+                <div class="add-menu-icon"><i class="fas fa-tag"></i></div>
+                <div class="add-menu-text">
+                    <strong>Nova Promoção</strong>
+                    <small>Publicar no feed</small>
+                </div>
+            </button>
+        </div>
+    </div>
+
+    <!-- MENU DE COMPARTILHAMENTO -->
+    <div id="share-menu" class="share-menu hidden">
+        <div class="share-menu-content">
+            <button class="share-menu-item" data-network="whatsapp">
+                <i class="fab fa-whatsapp"></i>
+                <span>WhatsApp</span>
+            </button>
+            <button class="share-menu-item" data-network="facebook">
+                <i class="fab fa-facebook"></i>
+                <span>Facebook</span>
+            </button>
+            <button class="share-menu-item" data-network="twitter">
+                <i class="fab fa-x-twitter"></i>
+                <span>Twitter</span>
+            </button>
+            <button class="share-menu-item" data-network="telegram">
+                <i class="fab fa-telegram"></i>
+                <span>Telegram</span>
+            </button>
+            <button class="share-menu-item" data-network="copy">
+                <i class="fas fa-link"></i>
+                <span>Copiar link</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- BOTÃO FLUTUANTE DO MAPA - ÚNICA ALTERAÇÃO -->
+    <button class="floating-map-btn" id="floating-map-btn" onclick="app.openMap()">
+        <i class="fas fa-map-marked-alt"></i>
+    </button>
+
+    <!-- SCRIPTS - UMA ÚNICA VEZ CADA -->
+    <script src="js/utils.js"></script>
+    <script src="js/supabase.js"></script>
+    <script src="js/database.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="js/map.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
